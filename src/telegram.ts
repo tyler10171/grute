@@ -1,6 +1,7 @@
 import TelegramBot from "node-telegram-bot-api";
 import { CONFIG } from "./config";
 import { NewsItem, AllNews } from "./news";
+import { getMediaBias, getBiasLegend } from "./bias";
 
 let bot: TelegramBot;
 
@@ -34,7 +35,9 @@ function escapeHtml(text: string): string {
 }
 
 function formatNewsItem(item: NewsItem, index: number): string {
-  const source = item.source ? ` — ${escapeHtml(item.source)}` : "";
+  const bias = getMediaBias(item.source);
+  const biasTag = bias.label ? ` ${bias.emoji}${bias.label}` : "";
+  const source = item.source ? ` — ${escapeHtml(item.source)}${biasTag}` : "";
   return `${index + 1}. <a href="${item.link}">${escapeHtml(item.title)}</a>${source}`;
 }
 
@@ -57,7 +60,8 @@ async function sendMessage(text: string): Promise<void> {
 export async function sendNewsDigest(news: AllNews): Promise<void> {
   const dateStr = formatDateTime();
   const header = `📊 <b>Grute 시장 뉴스 클리핑</b>\n📅 ${dateStr}\n`;
-  const footer = `━━━━━━━━━━━━━━━━━━━━\n🤖 Grute Bot | 매시 자동 수집`;
+  const legend = getBiasLegend();
+  const footer = `━━━━━━━━━━━━━━━━━━━━\n📌 언론 성향: ${legend}\n🤖 Grute Bot | 매시 자동 수집`;
 
   // 메시지 1: 주식시장
   const stockMsg =

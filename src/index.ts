@@ -1,6 +1,7 @@
 import { fetchAllNews } from "./news";
 import { initBot, sendNewsDigest } from "./telegram";
 import { CONFIG } from "./config";
+import { filterNewOnly, markAsSent } from "./history";
 
 async function runOnce(): Promise<void> {
   console.log("=".repeat(50));
@@ -9,6 +10,12 @@ async function runOnce(): Promise<void> {
   try {
     const news = await fetchAllNews();
 
+    // 오늘 이미 보낸 뉴스 제외
+    news.stockGlobal = filterNewOnly(news.stockGlobal);
+    news.stockDomestic = filterNewOnly(news.stockDomestic);
+    news.realEstate = filterNewOnly(news.realEstate);
+    news.indicators = filterNewOnly(news.indicators);
+
     const total =
       news.stockGlobal.length +
       news.stockDomestic.length +
@@ -16,11 +23,22 @@ async function runOnce(): Promise<void> {
       news.indicators.length;
 
     if (total === 0) {
-      console.log("[Info] 수집된 뉴스가 없습니다.");
+      console.log("[Info] 새로운 뉴스가 없습니다 (이미 발송된 뉴스만 수집됨).");
       return;
     }
 
+    console.log(`[News] 신규 뉴스: ${total}건`);
     await sendNewsDigest(news);
+
+    // 보낸 뉴스 기록
+    const allTitles = [
+      ...news.stockGlobal,
+      ...news.stockDomestic,
+      ...news.realEstate,
+      ...news.indicators,
+    ].map((n) => n.title);
+    markAsSent(allTitles);
+
     console.log("[완료] 클리핑 전송 성공!");
   } catch (error) {
     console.error("[에러] 클리핑 전송 실패:", error);
